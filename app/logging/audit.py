@@ -3,9 +3,9 @@ from typing import Any
 
 from app.models.certificates import Certificate
 from app.models.client import Client, ClientResolveRequest
+from app.models.external_id import UraExternalId
 from app.models.scopes import AuthorizationScope
 from app.models.source import Source
-from app.models.ura import UraNumber
 
 
 def scope_names(scopes: Iterable[AuthorizationScope] | None) -> list[str]:
@@ -21,8 +21,8 @@ def with_changes(before: Mapping[str, Any], after: Mapping[str, Any], *names: st
     return changes
 
 
-def organization_fields(ura_number: UraNumber, scopes: list[AuthorizationScope] | None) -> dict[str, Any]:
-    return {"organization_identifier": str(ura_number), "scopes": scope_names(scopes)}
+def organization_fields(external_id: UraExternalId, scopes: list[AuthorizationScope] | None) -> dict[str, Any]:
+    return {"organization_identifier": str(external_id), "scopes": scope_names(scopes)}
 
 
 def client_fields(client: Client) -> dict[str, Any]:

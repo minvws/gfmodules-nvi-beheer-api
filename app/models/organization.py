@@ -16,32 +16,31 @@ from app.models.base import (
 )
 from app.models.certificates import Certificate, CertificateCreate, validate_unique_certificates
 from app.models.client import Client, ClientCreate
-from app.models.oin import Oin
+from app.models.external_id import ExternalId, UraExternalId
 from app.models.scopes import AuthorizationScope
 from app.models.source import Source, SourceCreate, validate_unique_source_ids
-from app.models.ura import UraNumber
 
-EXTERNAL_ID_DESCRIPTION = "The identifier of the organization 'OIN' or 'URA'"
+EXTERNAL_ID_DESCRIPTION = "The URA number of the organization, prefixed with its type: ura:<URA>"
 NAME_DESCRIPTION = "The name of the organization"
 SCOPES_DESCRIPTION = "list of scopes granted to the organization"
 
 
 class OrganizationFields(BaseModel):
-    external_id: UraNumber = Field(..., description=EXTERNAL_ID_DESCRIPTION)
+    external_id: UraExternalId = Field(..., description=EXTERNAL_ID_DESCRIPTION)
     name: str = Field(..., description=NAME_DESCRIPTION)
     scopes: list[AuthorizationScope] | None = Field(
         default=None, description=SCOPES_DESCRIPTION, examples=[[AuthorizationScope.READ]]
     )
 
     @field_serializer("external_id")
-    def serialize_external_id(self, external_id: UraNumber) -> str:
+    def serialize_external_id(self, external_id: UraExternalId) -> str:
         return self.external_id.value
 
 
 class OrganizationCreate(OrganizationFields):
     model_config = ConfigDict(arbitrary_types_allowed=True)
 
-    external_id: UraNumber = Field(..., description=EXTERNAL_ID_DESCRIPTION)
+    external_id: UraExternalId = Field(..., description=EXTERNAL_ID_DESCRIPTION)
     name: str = Field(..., description=NAME_DESCRIPTION)
     certificates: list[CertificateCreate] | None = Field(default=None)
     sources: list[SourceCreate] | None = Field(default=None)
@@ -96,7 +95,7 @@ class OrganizationCreate(OrganizationFields):
 
 
 class OrganizationUpdate(BaseModel):
-    external_id: UraNumber = Field(..., description=EXTERNAL_ID_DESCRIPTION)
+    external_id: UraExternalId = Field(..., description=EXTERNAL_ID_DESCRIPTION)
     name: str = Field(..., description=NAME_DESCRIPTION)
     scopes: list[AuthorizationScope] | None = Field(default=None, description=SCOPES_DESCRIPTION)
 
@@ -114,15 +113,15 @@ class OrganizationQueryParams(BaseModel):
 
     name: str | None = Field(default=None, description=NAME_DESCRIPTION)
     scopes: list[AuthorizationScope] | None = Field(default=None, description=SCOPES_DESCRIPTION)
-    external_id: UraNumber | None = Field(default=None, description=EXTERNAL_ID_DESCRIPTION)
+    external_id: UraExternalId | None = Field(default=None, description=EXTERNAL_ID_DESCRIPTION)
     cert_id: UUID | None = None
-    cert_identifier: Oin | None = None
+    cert_identifier: ExternalId | None = None
     cert_domain: str | None = None
     source_id: str | None = None
     source_name: str | None = None
     client_name: str | None = None
     client_scopes: list[AuthorizationScope] | None = None
-    client_cert_identifier: Oin | None = None
+    client_cert_identifier: ExternalId | None = None
     client_cert_domain: str | None = None
     client_source_id: str | None = None
     client_source_name: str | None = None
