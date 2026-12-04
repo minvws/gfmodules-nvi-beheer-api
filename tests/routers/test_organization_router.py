@@ -5,7 +5,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.models.client import ClientCreate
-from app.models.oin import Oin
+from app.models.external_id import ExternalId
 from app.models.organization import Organization, OrganizationCreate
 from app.models.scopes import AuthorizationScope
 from app.models.source import SourceCreate
@@ -174,8 +174,8 @@ def test_register_should_return_422_when_client_certificates_are_duplicated(api:
 )
 def test_register_should_return_422_when_client_certificates_are_unknown(
     api: TestClient,
-    organization_pairs: list[tuple[Oin, str]] | None,
-    client_pairs: list[tuple[Oin, str]],
+    organization_pairs: list[tuple[ExternalId, str]] | None,
+    client_pairs: list[tuple[ExternalId, str]],
     unknown_values: str,
 ) -> None:
     body: dict[str, object] = {
@@ -531,7 +531,7 @@ def test_get_many_hides_soft_deleted_organizations(
     api: TestClient, two_orgs: tuple[Organization, Organization]
 ) -> None:
     first, second = two_orgs
-    deleted = api.post("/organizations", json={"external_id": "11223344", "name": "Deleted Org"}).json()
+    deleted = api.post("/organizations", json={"external_id": "ura:11223344", "name": "Deleted Org"}).json()
     assert api.delete(f"/organizations/{deleted['id']}").status_code == 204
     active = sorted([str(first.id), str(second.id)])
 
@@ -628,3 +628,59 @@ def test_delete_with_active_clients_returns_409(
 def test_delete_invalid_uuid_returns_422(api: TestClient) -> None:
     response = api.delete("/organizations/not-a-uuid")
     assert response.status_code == 422
+
+
+@pytest.mark.parametrize(
+    "external_id",
+    [TEST_EXTERNAL_ID.identifier, "oin:00000099000000001000", "kvk:12345678", "abc:12345678"],
+)
+def test_register_should_require_a_ura_external_id(api: TestClient, external_id: str) -> None:
+    response = api.post("/organizations", json={"external_id": external_id, "name": TEST_ORG_NAME})
+    assert response.status_code == 422
+
+
+@pytest.mark.parametrize("organization_identifier", [TEST_OIN.identifier, "abc:12345678", "kvk:1234"])
+def test_register_should_require_a_typed_certificate_identifier(api: TestClient, organization_identifier: str) -> None:
+    response = api.post(
+        "/organizations",
+        json={
+            "external_id": TEST_EXTERNAL_ID.value,
+            "name": TEST_ORG_NAME,
+            "certificates": [{"organization_identifier": organization_identifier, "domain": TEST_DOMAIN}],
+        },
+    )
+    assert response.status_code == 422
+
+
+@pytest.mark.parametrize("organization_identifier", [str(TEST_OIN), "ura:87654321", "kvk:12345678"])
+def test_register_should_accept_each_certificate_identifier_type(api: TestClient, organization_identifier: str) -> None:
+    response = api.post(
+        "/organizations",
+        json={
+            "external_id": "ura:123",
+            "name": TEST_ORG_NAME,
+            "certificates": [{"organization_identifier": organization_identifier, "domain": TEST_DOMAIN}],
+        },
+    )
+
+    assert response.status_code == 201
+    body = response.json()
+    assert body["external_id"] == "ura:00000123"
+    assert body["certificates"][0]["organization_identifier"] == organization_identifier
+
+    found = api.get("/organizations", params={"cert_identifier": organization_identifier})
+    assert found.status_code == 200
+    assert [org["id"] for org in found.json()] == [body["id"]]
+
+
+def test_get_many_should_filter_on_a_prefixed_external_id(
+    api: TestClient, two_orgs: tuple[Organization, Organization]
+) -> None:
+    first, _ = two_orgs
+
+    prefixed = api.get("/organizations", params={"external_id": first.external_id.value})
+    bare = api.get("/organizations", params={"external_id": first.external_id.identifier})
+
+    assert prefixed.status_code == 200
+    assert [org["id"] for org in prefixed.json()] == [str(first.id)]
+    assert bare.status_code == 422

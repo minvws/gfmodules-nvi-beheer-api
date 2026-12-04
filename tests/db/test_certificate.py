@@ -14,8 +14,7 @@ from app.db.repository.contexts.certificate_context import (
     CertificateQueryContext,
 )
 from app.db.repository.organization import OrganizationRepository
-from app.models.oin import Oin
-from app.models.ura import UraNumber
+from app.models.external_id import ExternalId, UraExternalId
 
 
 def test_find_one_should_succeed(
@@ -78,9 +77,13 @@ def test_find_many_should_return_all(
     certificate_repository: CertificateRepository,
     organization_repository: OrganizationRepository,
 ) -> None:
-    cert_entity_2 = CertificateEntity(organization_identifier=Oin("00000099000000002000"), domain="some-other-domain")
-    cert_entity_3 = CertificateEntity(organization_identifier=Oin("00000099000000002000"), domain="some-other-domain")
-    org_entity_2 = OrganizationEntity(external_id=UraNumber("90001001"), name="Test Org 2")
+    cert_entity_2 = CertificateEntity(
+        organization_identifier=ExternalId("oin:00000099000000002000"), domain="some-other-domain"
+    )
+    cert_entity_3 = CertificateEntity(
+        organization_identifier=ExternalId("oin:00000099000000002000"), domain="some-other-domain"
+    )
+    org_entity_2 = OrganizationEntity(external_id=UraExternalId("ura:90001001"), name="Test Org 2")
 
     with organization_repository.db_session:
         organization_entity.certificates.extend([certificate_entity, cert_entity_2])
@@ -103,7 +106,9 @@ def test_find_many_should_filter_on_organization_identifier(
     organization_repository: OrganizationRepository,
     certificate_repository: CertificateRepository,
 ) -> None:
-    cert_entity_2 = CertificateEntity(organization_identifier=Oin("00000099000000002000"), domain="some-other-domain")
+    cert_entity_2 = CertificateEntity(
+        organization_identifier=ExternalId("oin:00000099000000002000"), domain="some-other-domain"
+    )
 
     with organization_repository.db_session:
         organization_entity.certificates.extend([certificate_entity, cert_entity_2])
@@ -131,7 +136,7 @@ def test_find_many_should_return_deleted_based_on_flag(
     organization_repository: OrganizationRepository,
 ) -> None:
     cert_entity_2 = CertificateEntity(
-        organization_identifier=Oin("00000099000000002000"),
+        organization_identifier=ExternalId("oin:00000099000000002000"),
         domain="some-other-domain",
         deleted_at=datetime.now(UTC),
     )
@@ -158,7 +163,9 @@ def test_find_should_return_exact_match(
     certificate_repository: CertificateRepository,
     organization_repository: OrganizationRepository,
 ) -> None:
-    cert_entity_2 = CertificateEntity(organization_identifier=Oin("00000099000000002000"), domain="some-other-domain")
+    cert_entity_2 = CertificateEntity(
+        organization_identifier=ExternalId("oin:00000099000000002000"), domain="some-other-domain"
+    )
     with organization_repository.db_session:
         organization_entity.certificates.extend([certificate_entity, cert_entity_2])
         client_entity.certificates.append(cert_entity_2)

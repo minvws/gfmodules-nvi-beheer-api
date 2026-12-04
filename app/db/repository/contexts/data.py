@@ -2,8 +2,7 @@ from dataclasses import dataclass
 from typing import Self
 from uuid import UUID
 
-from app.models.oin import Oin
-from app.models.ura import UraNumber
+from app.models.external_id import ExternalId, UraExternalId
 
 
 @dataclass()
@@ -20,7 +19,7 @@ class SourceQueryContextBase:
 @dataclass
 class CertificateQueryContextBase:
     id: UUID | None = None
-    organization_identifier: Oin | None = None
+    organization_identifier: ExternalId | None = None
     domain: str | None = None
 
     @classmethod
@@ -38,5 +37,5 @@ class ClientQueryContextBase:
 
 @dataclass
 class OrganizationQueryContextBase:
-    external_id: UraNumber | None = None
+    external_id: UraExternalId | None = None
     name: str | None = None

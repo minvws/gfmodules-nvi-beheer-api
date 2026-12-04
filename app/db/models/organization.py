@@ -11,8 +11,8 @@ from sqlalchemy.orm import (
 
 from app.db.models.base import CommonColumns
 from app.db.models.organization_scope import organizations_scopes_association
-from app.db.types.ura_type import UraType
-from app.models.ura import UraNumber
+from app.db.types.external_id_type import UraExternalIdType
+from app.models.external_id import UraExternalId
 
 if TYPE_CHECKING:
     from app.db.models.certificate import CertificateEntity
@@ -33,7 +33,7 @@ class OrganizationEntity(CommonColumns):
         ),
         {"schema": "admin"},
     )
-    external_id: Mapped[UraNumber] = mapped_column("external_id", UraType)
+    external_id: Mapped[UraExternalId] = mapped_column("external_id", UraExternalIdType)
     name: Mapped[str] = mapped_column("name", String)
 
     clients: Mapped[list[ClientEntity]] = relationship(back_populates="organization", lazy="raise")

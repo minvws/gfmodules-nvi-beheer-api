@@ -10,7 +10,7 @@ from pydantic import ValidationError
 
 from app.models.certificates import CertificateCreate
 from app.models.client import ClientCreate
-from app.models.oin import Oin
+from app.models.external_id import ExternalId
 from app.models.organization import Organization, OrganizationCreate, OrganizationUpdate
 from app.models.scopes import AuthorizationScope
 from app.models.source import SourceCreate
@@ -85,10 +85,10 @@ def test_create_with_unique_certificates_should_succeed(certificates: list[Certi
     ],
 )
 def test_create_with_duplicate_certificates_should_raise(
-    certificate_pairs: list[tuple[Oin, str]], duplicate_values: str
+    certificate_pairs: list[tuple[ExternalId, str]], duplicate_values: str
 ) -> None:
     certificates = [
-        CertificateCreate(organization_identifier=Oin(str(identifier)), domain=domain)
+        CertificateCreate(organization_identifier=ExternalId(str(identifier)), domain=domain)
         for identifier, domain in certificate_pairs
     ]
 
@@ -169,7 +169,9 @@ def test_create_with_clients_sharing_a_certificate_should_succeed() -> None:
     ],
 )
 def test_create_with_unknown_client_certificates_should_raise(
-    organization_pairs: list[tuple[Oin, str]] | None, client_pairs: list[tuple[Oin, str]], unknown_values: str
+    organization_pairs: list[tuple[ExternalId, str]] | None,
+    client_pairs: list[tuple[ExternalId, str]],
+    unknown_values: str,
 ) -> None:
     certificates = (
         [

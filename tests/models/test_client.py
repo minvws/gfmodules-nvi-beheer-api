@@ -11,10 +11,9 @@ from app.models.client import (
     ClientResolveResponse,
     ClientUpdate,
 )
-from app.models.oin import Oin
+from app.models.external_id import ExternalId, UraExternalId
 from app.models.scopes import AuthorizationScope
 from app.models.source import SourceCreate
-from app.models.ura import UraNumber
 from tests.conftest import (
     SECOND_DOMAIN,
     SECOND_OIN,
@@ -86,10 +85,10 @@ def test_create_with_unique_certificates_should_succeed(certificates: list[Certi
     ],
 )
 def test_create_with_duplicate_certificates_should_raise(
-    certificate_pairs: list[tuple[Oin, str]], duplicate_values: str
+    certificate_pairs: list[tuple[ExternalId, str]], duplicate_values: str
 ) -> None:
     certificates = [
-        CertificateCreate(organization_identifier=Oin(str(identifier)), domain=domain)
+        CertificateCreate(organization_identifier=ExternalId(str(identifier)), domain=domain)
         for identifier, domain in certificate_pairs
     ]
 
@@ -170,7 +169,7 @@ def test_query_params_all_optional_and_track_supplied_only() -> None:
 
 
 def test_resolve_request_should_succeed() -> None:
-    org_ura = UraNumber("12345678")
+    org_ura = UraExternalId("ura:12345678")
     mock_client_id = uuid4()
     model = ClientResolveRequest(
         client_id=mock_client_id,
