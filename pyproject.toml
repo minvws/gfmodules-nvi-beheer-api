@@ -12,7 +12,7 @@ exclude = ["app/debug"]
 
 [tool.poetry.dependencies]
 python = "^3.14"
-uvicorn = "0.54.0"
+uvicorn = "0.55.0"
 fastapi = ">=0.136.3,<0.166.0"
 pydantic-settings = "^2.13.0"
 inject = "^5.3.0"
@@ -39,7 +39,7 @@ codespell = "^2.4.1"
 pip-audit = "^2.10.0"
 mypy = "^2.1.0"
 types-requests = "^2.33.0.20260518"
-httpx = "^0.28.1"
+httpx = ">=0.28.1,<0.30.0"
 
 [tool.poetry.group.debug.dependencies]
 debugpy = "^1.8.20"
