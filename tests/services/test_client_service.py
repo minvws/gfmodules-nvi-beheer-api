@@ -17,7 +17,7 @@ from app.exceptions import (
 )
 from app.models.certificates import CertificateCreate, CertificateQueryParams, CertificateUpdate
 from app.models.client import ClientCreate, ClientQueryParams, ClientResolveRequest, ClientUpdate
-from app.models.oin import Oin
+from app.models.external_id import ExternalId
 from app.models.organization import OrganizationCreate
 from app.models.scopes import AuthorizationScope
 from app.models.source import SourceCreate, SourceQueryParams, SourceUpdate
@@ -769,7 +769,7 @@ def test_resolve_should_raise_404_when_no_certificate_matches(
     client_service: ClientService,
     organization_service: OrganizationService,
     org_create_dto_1: OrganizationCreate,
-    certificate_organization_identifier: Oin,
+    certificate_organization_identifier: ExternalId,
     certificate_domains: list[str],
 ) -> None:
     org = organization_service.create_one(org_create_dto_1)

@@ -16,8 +16,7 @@ from app.db.repository.contexts.client_context import (
     ClientQueryContext,
 )
 from app.db.repository.filters import any_matching, conditions_of, narrowed, not_deleted
-from app.models.oin import Oin
-from app.models.ura import UraNumber
+from app.models.external_id import ExternalId, UraExternalId
 
 
 @repository(ClientEntity)
@@ -50,8 +49,8 @@ class ClientRepository(RepositoryBase):
     def find_for_resolve(
         self,
         client_id: UUID,
-        organization_external_id: UraNumber,
-        certificate_organization_identifier: Oin,
+        organization_external_id: UraExternalId,
+        certificate_organization_identifier: ExternalId,
         certificate_domains: list[str],
         source_id: str | None,
     ) -> ClientEntity | None:

@@ -16,9 +16,8 @@ from app.db.repository.contexts.organization_context import (
 )
 from app.db.repository.organization import OrganizationRepository
 from app.db.repository.scope import ScopeRepository
-from app.models.oin import Oin
+from app.models.external_id import ExternalId, UraExternalId
 from app.models.scopes import AuthorizationScope
-from app.models.ura import UraNumber
 from tests.conftest import TEST_CLIENT_NAME, TEST_EXTERNAL_ID, TEST_OIN, TEST_SOURCE_ID
 
 
@@ -173,7 +172,9 @@ def test_find_should_give_proper_results_on_filtered_children(
         organization_entity.clients.append(ClientEntity(name="Other Test Client"))
         organization_entity.certificates.append(certificate_entity)
         organization_entity.certificates.append(
-            CertificateEntity(organization_identifier=Oin("00000099000000002000"), domain="some-other-domain")
+            CertificateEntity(
+                organization_identifier=ExternalId("oin:00000099000000002000"), domain="some-other-domain"
+            )
         )
         organization_entity.sources.append(source_entity)
         organization_entity.sources.append(SourceEntity(source_id="source-id-2", name="some-other-source"))
@@ -281,7 +282,7 @@ def test_find_many_returns_all(
     organization_repository: OrganizationRepository,
     organization_entity: OrganizationEntity,
 ) -> None:
-    entity_2 = OrganizationEntity(external_id="87654321", name="Another Organization")
+    entity_2 = OrganizationEntity(external_id=UraExternalId("ura:87654321"), name="Another Organization")
     with organization_repository.db_session:
         organization_repository.add_one(organization_entity)
         organization_repository.add_one(entity_2)
@@ -293,7 +294,7 @@ def test_find_many_filters_by_external_id(
     organization_repository: OrganizationRepository,
     organization_entity: OrganizationEntity,
 ) -> None:
-    entity_2 = OrganizationEntity(external_id="87654321", name="Another Organization")
+    entity_2 = OrganizationEntity(external_id=UraExternalId("ura:87654321"), name="Another Organization")
     with organization_repository.db_session:
         organization_repository.add_one(organization_entity)
         organization_repository.add_one(entity_2)
@@ -310,7 +311,7 @@ def test_find_many_should_filter_on_children(
     client_entity: ClientEntity,
     source_entity: SourceEntity,
 ) -> None:
-    org_entity_2 = OrganizationEntity(external_id=UraNumber("90001002"), name="Test Org 2")
+    org_entity_2 = OrganizationEntity(external_id=UraExternalId("ura:90001002"), name="Test Org 2")
     with organization_repository.db_session as session:
         organization_entity.clients.append(client_entity)
         organization_entity.certificates.append(certificate_entity)
@@ -321,7 +322,9 @@ def test_find_many_should_filter_on_children(
 
         org_entity_2.clients.append(ClientEntity(name="Other Test Client"))
         org_entity_2.certificates.append(
-            CertificateEntity(organization_identifier=Oin("00000099000000002000"), domain="some-other-domain")
+            CertificateEntity(
+                organization_identifier=ExternalId("oin:00000099000000002000"), domain="some-other-domain"
+            )
         )
         org_entity_2.sources.append(SourceEntity(source_id="source-id-2", name="some-other-source"))
         org_2 = organization_repository.add_one(org_entity_2)

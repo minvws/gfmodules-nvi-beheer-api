@@ -15,8 +15,7 @@ from app.db.repository.contexts.client_context import (
     ClientSourceQueryContext,
 )
 from app.db.repository.organization import OrganizationRepository
-from app.models.oin import Oin
-from app.models.ura import UraNumber
+from app.models.external_id import ExternalId, UraExternalId
 from tests.conftest import TEST_OIN
 
 
@@ -205,7 +204,9 @@ def test_find_should_succeed_on_filter_and_return_exact(
     certificate_entity: CertificateEntity,
     source_entity: SourceEntity,
 ) -> None:
-    cert_entity_2 = CertificateEntity(organization_identifier=Oin("00000099000000002000"), domain="some-other-domain")
+    cert_entity_2 = CertificateEntity(
+        organization_identifier=ExternalId("oin:00000099000000002000"), domain="some-other-domain"
+    )
 
     source_2 = SourceEntity(source_id="source-2", name="another-source")
     with organization_repository.db_session:
@@ -408,7 +409,7 @@ def test_find_for_resolve_excludes_organization_external_id_mismatch(
     with client_repository.db_session:
         assert (
             client_repository.find_for_resolve(
-                org.clients[0].id, UraNumber("87654321"), TEST_OIN, ["example.com"], None
+                org.clients[0].id, UraExternalId("ura:87654321"), TEST_OIN, ["example.com"], None
             )
             is None
         )

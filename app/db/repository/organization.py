@@ -18,7 +18,7 @@ from app.db.repository.contexts.organization_context import (
     OrganizationQueryContext,
 )
 from app.db.repository.filters import HasConditions, any_matching, conditions_of, narrowed, not_deleted
-from app.models.ura import UraNumber
+from app.models.external_id import UraExternalId
 
 
 @repository(OrganizationEntity)
@@ -64,7 +64,7 @@ class OrganizationRepository(RepositoryBase):
         )
         return bool(self.db_session.execute(stmt).scalar())
 
-    def exsits_by_external_id(self, external_id: UraNumber) -> bool:
+    def exsits_by_external_id(self, external_id: UraExternalId) -> bool:
         stmt = select(
             select(OrganizationEntity.external_id)
             .where(

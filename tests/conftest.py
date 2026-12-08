@@ -34,11 +34,10 @@ from app.db.repository.source import SourceRepository
 from app.logging.events import Log
 from app.models.certificates import CertificateCreate
 from app.models.client import ClientCreate
-from app.models.oin import Oin
+from app.models.external_id import ExternalId, UraExternalId
 from app.models.organization import OrganizationCreate
 from app.models.scopes import AuthorizationScope
 from app.models.source import SourceCreate
-from app.models.ura import UraNumber
 from app.services.certificate.client_certificate import ClientCertificateService
 from app.services.certificate.organization_certificate import OrganizationCertificateService
 from app.services.client import ClientService
@@ -48,8 +47,8 @@ from app.services.scopes.org_scopes import OrganizationScopesService
 from app.services.source.client_source import ClientSourceService
 from app.services.source.organization_source import OrganizationSourceService
 
-TEST_OIN = Oin("00000099000000001000")
-TEST_EXTERNAL_ID = UraNumber("12345678")
+TEST_OIN = ExternalId("oin:00000099000000001000")
+TEST_EXTERNAL_ID = UraExternalId("ura:12345678")
 TEST_ORG_NAME = "Test Organization"
 TEST_SCOPES = [
     AuthorizationScope("nvi:create"),
@@ -64,10 +63,10 @@ TEST_DOMAIN = "example.com"
 VALID_OIN = TEST_OIN
 FIXED_CREATED_AT = datetime(2024, 1, 1, 12, 0, 0, tzinfo=UTC)
 
-SECOND_EXTERNAL_ID = UraNumber("87654321")
+SECOND_EXTERNAL_ID = UraExternalId("ura:87654321")
 SECOND_ORG_NAME = "Second Test Organization"
 SECOND_SCOPES = [AuthorizationScope("nvi:create"), AuthorizationScope("nvi:localize")]
-SECOND_OIN = Oin("00000099000000002000")
+SECOND_OIN = ExternalId("oin:00000099000000002000")
 SECOND_DOMAIN = "Other-Domain"
 SECOND_CLIENT_NAME = "Test Client 2"
 SECOND_SOURCE_ID = "source-002"

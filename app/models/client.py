@@ -1,4 +1,4 @@
-from typing import Self
+from typing import Any, Self
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
@@ -9,14 +9,19 @@ from app.models.base import (
     CommonModel,
 )
 from app.models.certificates import Certificate, CertificateCreate, CertificateUpdate, validate_unique_certificates
-from app.models.oin import Oin
+from app.models.external_id import ExternalId, IdentifierType, UraExternalId
 from app.models.scopes import AuthorizationScope
 from app.models.source import Source, SourceCreate, SourceUpdate, validate_unique_source_ids
-from app.models.ura import UraNumber
 
-ORG_URA_DESCRIPTION = "The URA (external_id) of the organization the client acts on behalf of"
+ORG_URA_DESCRIPTION = (
+    "The external_id (ura:<URA>) of the organization the client acts on behalf of. "
+    "A bare URA number is accepted and treated as ura:<URA>"
+)
 DOMAIN_DESCRIPTION = "The domains from the client certificate's CN and SAN entries"
-ORGANIZATION_IDENTIFIER_DESCRIPTION = "The organization_identifier of the client certificate"
+ORGANIZATION_IDENTIFIER_DESCRIPTION = "The organization_identifier (oin:, ura: or kvk:) of the client certificate"
+RESOLVE_ORGANIZATION_IDENTIFIER_DESCRIPTION = (
+    f"{ORGANIZATION_IDENTIFIER_DESCRIPTION}. A value without a type prefix is treated as an OIN"
+)
 MATCHED_DOMAIN_DESCRIPTION = "The registered domain that matched one of the presented certificate_domains"
 EXTERNAL_ID_DESCRIPTION = "The OIN of the client"
 SOURCE_ID_DESCRIPTION = "The optional source ID of the client"
@@ -29,10 +34,23 @@ RESOLVE_SCOPES_DESCRIPTION = (
 
 class ClientResolveRequest(BaseModel):
     client_id: UUID
-    organization_external_id: UraNumber = Field(..., description=ORG_URA_DESCRIPTION)
-    certificate_organization_identifier: Oin = Field(..., description=ORGANIZATION_IDENTIFIER_DESCRIPTION)
+    organization_external_id: UraExternalId = Field(..., description=ORG_URA_DESCRIPTION)
+    certificate_organization_identifier: ExternalId = Field(
+        ..., description=RESOLVE_ORGANIZATION_IDENTIFIER_DESCRIPTION
+    )
     certificate_domains: list[str] = Field(..., description=DOMAIN_DESCRIPTION)
     source_id: str | None = Field(default=None, description=SOURCE_ID_DESCRIPTION)
+
+    # Bare values are accepted until the OAuth Service sends external ids only (gfmodules-coordination-private#1201)
+    @field_validator("organization_external_id", mode="before")
+    @classmethod
+    def default_to_ura(cls, value: Any) -> Any:
+        return UraExternalId.with_default_type(value, IdentifierType.URA)
+
+    @field_validator("certificate_organization_identifier", mode="before")
+    @classmethod
+    def default_to_oin(cls, value: Any) -> Any:
+        return ExternalId.with_default_type(value, IdentifierType.OIN)
 
 
 class ClientResolveResponse(BaseModel):
@@ -80,7 +98,7 @@ class ClientUpdate(ClientFields):
 
 class ClientQueryParams(ClientOptionalFields):
     model_config = ConfigDict(extra="forbid")
-    cert_organization_identifier: Oin | None = None
+    cert_organization_identifier: ExternalId | None = None
     cert_domain: str | None = None
     source_id: str | None = None
     source_name: str | None = None

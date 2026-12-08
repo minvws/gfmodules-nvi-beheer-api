@@ -18,7 +18,7 @@ from app.exceptions import (
 )
 from app.models.certificates import CertificateCreate
 from app.models.client import ClientCreate
-from app.models.oin import Oin
+from app.models.external_id import ExternalId
 from app.models.organization import OrganizationCreate, OrganizationQueryParams, OrganizationUpdate
 from app.models.scopes import AuthorizationScope
 from app.models.source import SourceCreate
@@ -223,7 +223,7 @@ def test_create_one_should_reject_unknown_client_certificates_after_dto_mutation
     )
     assert dto.clients is not None
     dto.clients[0].certificates = [
-        CertificateCreate(organization_identifier=Oin("00000099000000002000"), domain="other-domain")
+        CertificateCreate(organization_identifier=ExternalId("oin:00000099000000002000"), domain="other-domain")
     ]
 
     with pytest.raises(ForbiddenOperationError, match="Client certs are not allowed to be assigned"):
