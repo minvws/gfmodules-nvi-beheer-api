@@ -5,7 +5,7 @@ from fastapi import APIRouter, Depends, Query
 
 from app.container import get_org_certificate_service
 from app.logging.context import organization_in_context
-from app.models.certificates import Certificate, CertificateCreate, CertificateQueryParams, CertificateUpdate
+from app.models.certificates import Certificate, CertificateCreate, CertificateQueryParams, CertificateUpdateRequest
 from app.services.certificate import OrganizationCertificateService
 
 router = APIRouter(
@@ -46,7 +46,7 @@ def get_by_id(
 def update(
     organization_id: UUID,
     id: UUID,
-    data: CertificateUpdate,
+    data: CertificateUpdateRequest,
     service: Annotated[OrganizationCertificateService, Depends(get_org_certificate_service)],
 ) -> Any:
     return service.update_one(id, organization_id, data)

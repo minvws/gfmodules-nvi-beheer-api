@@ -29,7 +29,7 @@ from app.models.client import (
     ClientQueryParams,
     ClientResolveRequest,
     ClientResolveResponse,
-    ClientUpdate,
+    ClientUpdateRequest,
 )
 from app.models.scopes import AuthorizationScope
 from app.services.certificate import ClientCertificateService
@@ -117,7 +117,7 @@ class ClientService:
         self,
         id: UUID,
         organization_id: UUID,
-        dto: ClientUpdate,
+        dto: ClientUpdateRequest,
     ) -> Client:
         with self.db.get_db_session(commit=True) as session:
             org_repo = session.get_repository(OrganizationRepository)
