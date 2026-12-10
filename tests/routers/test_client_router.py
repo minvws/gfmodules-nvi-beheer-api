@@ -38,7 +38,7 @@ BASE = f"/organizations/{ORG_ID}/clients"
         ("post", BASE, {"name": "C"}),
         ("get", f"{BASE}/{CLIENT_ID}", None),
         ("get", BASE, None),
-        ("put", f"{BASE}/{CLIENT_ID}", {"id": str(CLIENT_ID), "name": "C"}),
+        ("put", f"{BASE}/{CLIENT_ID}", {"name": "C"}),
         ("delete", f"{BASE}/{CLIENT_ID}", None),
     ],
 )
@@ -399,15 +399,13 @@ def test_update_returns_200(
     org = organization_service.create_one(org_create_dto_1)
     assert org.clients is not None
     target = org.clients[0]
-    response = api.put(
-        f"/organizations/{org.id!s}/clients/{target.id!s}", json={"id": str(target.id), "name": "Updated"}
-    )
+    response = api.put(f"/organizations/{org.id!s}/clients/{target.id!s}", json={"name": "Updated"})
     assert response.status_code == 200
     assert response.json()["name"] == "Updated"
 
 
 def test_update_not_found_returns_404(api: TestClient) -> None:
-    response = api.put(f"/organizations/{uuid4()!s}/clients/{uuid4()!s}", json={"id": str(uuid4()), "name": "X"})
+    response = api.put(f"/organizations/{uuid4()!s}/clients/{uuid4()!s}", json={"name": "X"})
     assert response.status_code == 404
 
 
@@ -421,7 +419,7 @@ def test_update_ungranted_scope_returns_403(
 
     response = api.put(
         f"/organizations/{org.id!s}/clients/{target.id!s}",
-        json={"id": str(target.id), "name": "some name", "scopes": ["nvi:delete"]},
+        json={"name": "some name", "scopes": ["nvi:delete"]},
     )
 
     assert response.status_code == 403

@@ -29,7 +29,7 @@ from app.models.certificates import (
     CertificateCreate,
     CertificateField,
     CertificateQueryParams,
-    CertificateUpdate,
+    CertificateUpdateRequest,
 )
 
 logger = logging.getLogger(__name__)
@@ -101,7 +101,7 @@ class OrganizationCertificateService:
         )
         return certificate
 
-    def update_one(self, id: UUID, organization_id: UUID, dto: CertificateUpdate) -> Certificate:
+    def update_one(self, id: UUID, organization_id: UUID, dto: CertificateUpdateRequest) -> Certificate:
         with self.db.get_db_session(commit=True) as session:
             ctx = OrganizationQueryContext(
                 id=organization_id, certificate_ctx=OrganizationCertificateQueryContext(id=id)
@@ -120,7 +120,7 @@ class OrganizationCertificateService:
             if target is None:
                 raise RecordNotFoundError(id)
 
-            if CertificateUpdate.from_entity(target) == dto:
+            if target.organization_identifier == dto.organization_identifier and target.domain == dto.domain:
                 return Certificate.from_entity(target)
 
             if dto.make_unique_key(org.id) != target.unique_key:

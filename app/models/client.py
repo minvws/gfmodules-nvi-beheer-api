@@ -90,10 +90,13 @@ class ClientOptionalFields(BaseModel):
     scopes: list[AuthorizationScope] | None = Field(default=None, description=SCOPES_DESCRIPTION)
 
 
-class ClientUpdate(ClientFields):
-    id: UUID
+class ClientUpdateRequest(ClientFields):
     certificates: list[CertificateUpdate] | None = None
     sources: list[SourceUpdate] | None = None
+
+
+class ClientUpdate(ClientUpdateRequest):
+    id: UUID
 
 
 class ClientQueryParams(ClientOptionalFields):
