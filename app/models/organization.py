@@ -1,4 +1,4 @@
-from typing import Self
+from typing import Any, Self
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, field_serializer, field_validator, model_validator
@@ -16,7 +16,7 @@ from app.models.base import (
 )
 from app.models.certificates import Certificate, CertificateCreate, validate_unique_certificates
 from app.models.client import Client, ClientCreate
-from app.models.external_id import ExternalId, UraExternalId
+from app.models.external_id import ExternalId, IdentifierType, UraExternalId
 from app.models.scopes import AuthorizationScope
 from app.models.source import Source, SourceCreate, validate_unique_source_ids
 
@@ -127,6 +127,14 @@ class OrganizationQueryParams(BaseModel):
     client_source_name: str | None = None
 
     include_deleted: bool = Field(default=False, description=INCLUDE_DELETED_DESCRIPTION)
+
+    # Bare URA numbers are accepted as a filter until callers send external ids only
+    @field_validator("external_id", mode="before")
+    @classmethod
+    def default_to_ura(cls, value: Any) -> Any:
+        if value is None:
+            return None
+        return UraExternalId.with_default_type(value, IdentifierType.URA)
 
     def into_org_client_query_context(self) -> OrganizationClientQueryContext:
         return OrganizationClientQueryContext(
