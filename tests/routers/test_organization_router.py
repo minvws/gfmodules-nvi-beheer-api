@@ -480,6 +480,10 @@ def org_ids(response_json: list[dict[str, Any]]) -> list[str]:
         ("", ["first", "second"]),
         (f"external_id={TEST_EXTERNAL_ID!s}", ["first"]),
         (f"external_id={SECOND_EXTERNAL_ID!s}", ["second"]),
+        # a bare URA number is read as ura:<URA>
+        (f"external_id={TEST_EXTERNAL_ID.identifier}", ["first"]),
+        (f"external_id={SECOND_EXTERNAL_ID.identifier}", ["second"]),
+        ("external_id=99999999", []),
         (f"name={TEST_ORG_NAME}", ["first"]),
         ("name=Unknown", []),
         ("scopes=nvi:read", ["first"]),
@@ -555,6 +559,21 @@ def test_get_many_ignores_soft_deleted_certificates_when_filtering(
     assert org_ids(api.get(f"{query}&include_deleted=true").json()) == sorted([str(first.id), str(second.id)])
     listed_second = next(o for o in api.get("/organizations").json() if o["id"] == str(second.id))
     assert "certificates" not in listed_second
+
+
+@pytest.mark.parametrize(
+    "external_id",
+    [
+        "oin:00000099000000002000",  # typed, but not a URA
+        "kvk:12345678",
+        "abc",  # bare, but not a valid URA number
+        "123456789",  # bare, too long for a URA number
+        "foo:12345678",
+    ],
+)
+def test_get_many_invalid_external_id_returns_422(api: TestClient, external_id: str) -> None:
+    response = api.get("/organizations", params={"external_id": external_id})
+    assert response.status_code == 422
 
 
 def test_get_many_unknown_query_param_returns_422(api: TestClient) -> None:
@@ -673,7 +692,7 @@ def test_register_should_accept_each_certificate_identifier_type(api: TestClient
     assert [org["id"] for org in found.json()] == [body["id"]]
 
 
-def test_get_many_should_filter_on_a_prefixed_external_id(
+def test_get_many_should_filter_on_a_prefixed_or_bare_external_id(
     api: TestClient, two_orgs: tuple[Organization, Organization]
 ) -> None:
     first, _ = two_orgs
@@ -683,4 +702,5 @@ def test_get_many_should_filter_on_a_prefixed_external_id(
 
     assert prefixed.status_code == 200
     assert [org["id"] for org in prefixed.json()] == [str(first.id)]
-    assert bare.status_code == 422
+    assert bare.status_code == 200
+    assert [org["id"] for org in bare.json()] == [str(first.id)]
