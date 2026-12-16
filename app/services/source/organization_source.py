@@ -21,7 +21,7 @@ from app.exceptions import (
 )
 from app.logging.audit import source_fields
 from app.logging.events import Log
-from app.models.source import Source, SourceCreate, SourceQueryParams, SourceUpdate
+from app.models.source import Source, SourceCreate, SourceQueryParams, SourceUpdateRequest
 
 logger = logging.getLogger(__name__)
 
@@ -78,7 +78,7 @@ class OrganizationSourceService:
         gflog.emit(logger, Log.SOURCE_CREATED, "Source created", fields=source_fields(source))
         return source
 
-    def update_one(self, organization_id: UUID, id: UUID, dto: SourceUpdate) -> Source:
+    def update_one(self, organization_id: UUID, id: UUID, dto: SourceUpdateRequest) -> Source:
         with self.db.get_db_session(commit=True) as session:
             repo = session.get_repository(OrganizationRepository)
             ctx = OrganizationQueryContext(id=organization_id, source_ctx=OrganizationSourceQueryContext(id=id))
@@ -91,7 +91,7 @@ class OrganizationSourceService:
                 raise RecordNotFoundError(id)
 
             target = org.sources[0]
-            if SourceUpdate.from_entity(target) == dto:
+            if target.source_id == dto.source_id and target.name == dto.name:
                 return Source.from_entity(target)
 
             if target.source_id != dto.source_id:

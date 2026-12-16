@@ -5,7 +5,7 @@ from fastapi import APIRouter, Depends, Query
 
 from app.container import get_organization_source_service
 from app.logging.context import organization_in_context
-from app.models.source import Source, SourceCreate, SourceQueryParams, SourceUpdate
+from app.models.source import Source, SourceCreate, SourceQueryParams, SourceUpdateRequest
 from app.services.source.organization_source import OrganizationSourceService
 
 router = APIRouter(
@@ -46,7 +46,7 @@ def get_one(
 def update_one(
     organization_id: UUID,
     id: UUID,
-    body: SourceUpdate,
+    body: SourceUpdateRequest,
     service: Annotated[OrganizationSourceService, Depends(get_organization_source_service)],
 ) -> Any:
     return service.update_one(organization_id, id, body)

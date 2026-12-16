@@ -6,7 +6,7 @@ from fastapi.responses import Response
 
 from app.container import get_client_service
 from app.logging.context import organization_in_context
-from app.models.client import Client, ClientCreate, ClientQueryParams, ClientUpdate
+from app.models.client import Client, ClientCreate, ClientQueryParams, ClientUpdateRequest
 from app.services.client import ClientService
 
 router = APIRouter(
@@ -68,7 +68,7 @@ def get_many(
 def update(
     organization_id: UUID,
     id: UUID,
-    body: ClientUpdate,
+    body: ClientUpdateRequest,
     service: Annotated[ClientService, Depends(get_client_service)],
 ) -> Any:
     result = service.update_one(

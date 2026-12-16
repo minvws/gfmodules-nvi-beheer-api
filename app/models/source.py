@@ -34,7 +34,11 @@ def validate_unique_source_ids(sources: list[SourceCreate] | None) -> list[Sourc
     return sources
 
 
-class SourceUpdate(SourceFields):
+class SourceUpdateRequest(SourceFields):
+    pass
+
+
+class SourceUpdate(SourceUpdateRequest):
     id: UUID
 
     @classmethod

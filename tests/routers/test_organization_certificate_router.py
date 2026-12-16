@@ -29,7 +29,6 @@ def assert_update_conflicts(api: TestClient, org: Organization, target: Certific
     response = api.put(
         f"/organizations/{org.id}/certificate/{target.id}",
         json={
-            "id": str(target.id),
             "organization_identifier": str(existing.organization_identifier),
             "domain": existing.domain,
         },
@@ -67,7 +66,6 @@ def test_update_domain_returns_200(api: TestClient, org: Organization) -> None:
     response = api.put(
         url,
         json={
-            "id": str(target.id),
             "organization_identifier": str(target.organization_identifier),
             "domain": "new.example",
         },

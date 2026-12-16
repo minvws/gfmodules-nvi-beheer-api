@@ -52,7 +52,11 @@ def validate_unique_certificates(certificates: list[CertificateCreate] | None) -
     return certificates
 
 
-class CertificateUpdate(CertificateField):
+class CertificateUpdateRequest(CertificateField):
+    pass
+
+
+class CertificateUpdate(CertificateUpdateRequest):
     id: UUID
 
     @classmethod

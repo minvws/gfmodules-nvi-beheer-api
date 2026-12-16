@@ -22,7 +22,7 @@ def sources(organization_service: OrganizationService, org_create_dto_1: Organiz
 def assert_update_conflicts(api: TestClient, target: Source, source_id: str) -> None:
     response = api.put(
         f"/organizations/{target.organization_id}/source/{target.id}",
-        json={"id": str(target.id), "source_id": source_id, "name": target.name},
+        json={"source_id": source_id, "name": target.name},
     )
 
     assert response.status_code == 409
