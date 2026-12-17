@@ -1,10 +1,17 @@
+from collections.abc import Callable, Generator
 from typing import Any
 
 import pytest
 from pydantic import BaseModel, ValidationError
+from sqlalchemy import Column, MetaData, Table
 from sqlalchemy.dialects import postgresql
 
-from app.db.types.external_id_type import ExternalIdType, UraExternalIdType
+from app.db.types.external_id_type import (
+    ExternalIdType,
+    StorageFormat,
+    UraExternalIdType,
+    configure_storage_format,
+)
 from app.models.external_id import (
     ExternalId,
     ExternalIdOrBareOin,
@@ -143,26 +150,79 @@ def test_json_schema_should_describe_the_prefix() -> None:
     assert schema["ura_external_id"]["pattern"] == r"^ura:\d{1,8}$"
 
 
-def test_column_types_should_round_trip() -> None:
-    dialect = postgresql.dialect()  # type: ignore[no-untyped-call]
-
-    assert ExternalIdType().process_bind_param(ExternalId("kvk:12345678"), dialect) == "kvk:12345678"
-    assert ExternalIdType().process_result_value("oin:00000099000000001000", dialect) == ExternalId(
-        "oin:00000099000000001000"
-    )
-    assert UraExternalIdType().process_bind_param(UraExternalId("ura:12345678"), dialect) == "ura:12345678"
-    assert UraExternalIdType().process_result_value("ura:12345678", dialect) == UraExternalId("ura:12345678")
-    assert ExternalIdType().process_bind_param(None, dialect) is None
-    assert UraExternalIdType().process_result_value(None, dialect) is None
+@pytest.fixture
+def storage() -> Generator[Callable[[StorageFormat], None], Any, None]:
+    yield configure_storage_format
+    configure_storage_format(StorageFormat.BARE)
 
 
-def test_column_types_should_reject_unprefixed_database_values() -> None:
-    dialect = postgresql.dialect()  # type: ignore[no-untyped-call]
+@pytest.mark.parametrize(
+    "storage_format, column_type, value, expected",
+    [
+        (StorageFormat.TYPED, UraExternalIdType(), UraExternalId("ura:12345678"), "ura:12345678"),
+        (StorageFormat.BARE, UraExternalIdType(), UraExternalId("ura:12345678"), "12345678"),
+        (StorageFormat.TYPED, ExternalIdType(), ExternalId("oin:00000099000000001000"), "oin:00000099000000001000"),
+        (StorageFormat.BARE, ExternalIdType(), ExternalId("oin:00000099000000001000"), "00000099000000001000"),
+        # only the column's default type has a bare form
+        (StorageFormat.BARE, ExternalIdType(), ExternalId("kvk:12345678"), "kvk:12345678"),
+        (StorageFormat.BARE, ExternalIdType(), ExternalId("ura:12345678"), "ura:12345678"),
+        (StorageFormat.BARE, UraExternalIdType(), None, None),
+    ],
+)
+def test_column_types_should_write_the_configured_storage_format(
+    storage: Callable[[StorageFormat], None],
+    storage_format: StorageFormat,
+    column_type: ExternalIdType | UraExternalIdType,
+    value: ExternalId | None,
+    expected: str | None,
+) -> None:
+    storage(storage_format)
+    assert column_type.process_bind_param(value, postgresql.dialect()) == expected  # type: ignore[no-untyped-call]
 
+
+@pytest.mark.parametrize(
+    "column_type, stored, expected",
+    [
+        (UraExternalIdType(), "ura:12345678", UraExternalId("ura:12345678")),
+        (UraExternalIdType(), "12345678", UraExternalId("ura:12345678")),
+        (UraExternalIdType(), "123", UraExternalId("ura:00000123")),
+        (ExternalIdType(), "oin:00000099000000001000", ExternalId("oin:00000099000000001000")),
+        (ExternalIdType(), "00000099000000001000", ExternalId("oin:00000099000000001000")),
+        (ExternalIdType(), "kvk:12345678", ExternalId("kvk:12345678")),
+        (ExternalIdType(), None, None),
+    ],
+)
+def test_column_types_should_read_both_stored_forms(
+    column_type: ExternalIdType | UraExternalIdType, stored: str | None, expected: ExternalId | None
+) -> None:
+    assert column_type.process_result_value(stored, postgresql.dialect()) == expected  # type: ignore[no-untyped-call]
+
+
+@pytest.mark.parametrize(
+    "column_type, stored",
+    [(UraExternalIdType(), "oin:00000099000000001000"), (UraExternalIdType(), "abc"), (ExternalIdType(), "12345678")],
+)
+def test_column_types_should_reject_invalid_stored_values(
+    column_type: ExternalIdType | UraExternalIdType, stored: str
+) -> None:
     with pytest.raises(ValueError):
-        UraExternalIdType().process_result_value("12345678", dialect)
-    with pytest.raises(ValueError):
-        ExternalIdType().process_result_value("00000099000000001000", dialect)
+        column_type.process_result_value(stored, postgresql.dialect())  # type: ignore[no-untyped-call]
+
+
+def test_comparing_a_column_should_match_both_stored_forms() -> None:
+    table = Table("t", MetaData(), Column("ura", UraExternalIdType()), Column("identifier", ExternalIdType()))
+
+    def compiled(expression: Any) -> tuple[str, list[Any]]:
+        sql = expression.compile(dialect=postgresql.dialect(), compile_kwargs={"render_postcompile": True})  # type: ignore[no-untyped-call]
+        return str(sql), list(sql.params.values())
+
+    ura_sql, ura_params = compiled(table.c.ura == UraExternalId("ura:12345678"))
+    oin_sql, oin_params = compiled(table.c.identifier == ExternalId("oin:00000099000000001000"))
+    _kvk_sql, kvk_params = compiled(table.c.identifier == ExternalId("kvk:12345678"))
+
+    assert " IN " in ura_sql and ura_params == ["ura:12345678", "12345678"]
+    assert " IN " in oin_sql and oin_params == ["oin:00000099000000001000", "00000099000000001000"]
+    assert kvk_params == ["kvk:12345678"]
 
 
 @pytest.mark.parametrize(

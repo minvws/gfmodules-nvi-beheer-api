@@ -7,6 +7,8 @@ from gfmodules.logging import ConfigLogging as GFConfigLogging
 from gfmodules.logging.ini import split_comma_separated
 from pydantic import BaseModel, Field, SecretStr, ValidationError, field_validator
 
+from app.db.types.external_id_type import StorageFormat
+
 _PATH = "app.conf"
 _ENVIRONMENT_CONFIG_PATH_NAME = "FASTAPI_CONFIG_PATH"
 _CONFIG = None
@@ -22,6 +24,10 @@ class LogLevel(str, Enum):
 
 class ConfigApp(BaseModel):
     loglevel: LogLevel = Field(default=LogLevel.info)
+    # How organization and certificate identifiers are written to the shared admin schema: bare (12345678) for
+    # as long as components that only read bare identifiers may run (NVI before v0.2.10, nvi-beheer-api before
+    # v0.2.3), typed (ura:12345678) after that. Both forms are always read.
+    external_id_storage: StorageFormat = Field(default=StorageFormat.BARE)
 
 
 class ConfigLogging(GFConfigLogging):

@@ -4,6 +4,7 @@ import inject
 
 from app.config import Config, get_config
 from app.db.db import Database
+from app.db.types.external_id_type import configure_storage_format
 from app.services.certificate import ClientCertificateService, OrganizationCertificateService
 from app.services.client import ClientService
 from app.services.organization import OrganizationService
@@ -19,6 +20,7 @@ def container_config(binder: inject.Binder) -> None:
     config = get_config()
     binder.bind(Config, config)
 
+    configure_storage_format(config.app.external_id_storage)
     db = Database(config_database=config.database)
     binder.bind(Database, db)
 
