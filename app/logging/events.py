@@ -33,6 +33,7 @@ _CLIENT_CERTIFICATE = (*_CERTIFICATE, "client_id")
 _SOURCE = ("organization_id", "source_id")
 _CLIENT_SOURCE = (*_SOURCE, "client_id")
 _RESOLVE = ("client_id", "represented_organization_identifier", "certificate_organization_identifier")
+_REFERRALS = ("organization_id", "referral_count")
 _REFUSAL = ("error_reason", "status_code")
 
 
@@ -109,5 +110,7 @@ class Log(_Base):
         app_only=("certificate_domains", "source_id"),
         level=logging.WARNING,
     )
+    REFERRALS_DELETED = _app_and_siem("100630", _REFERRALS)
+    REFERRALS_DELETE_FAILED = _app_and_siem("100631", ("organization_id", "error_reason"), level=logging.ERROR)
     REQUEST_REFUSED = _app_only("100624", (*_REFUSAL, "validation_errors"), level=logging.WARNING)
     REQUEST_FORBIDDEN = _app_and_siem("100627", _REFUSAL, level=logging.WARNING)

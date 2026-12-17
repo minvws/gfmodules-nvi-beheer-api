@@ -2,6 +2,7 @@ from collections.abc import Generator
 from datetime import UTC, datetime
 from typing import Any
 from unittest.mock import MagicMock
+from uuid import UUID, uuid4
 
 import gfmodules.logging as gflog
 import pytest
@@ -9,7 +10,7 @@ from fastapi.testclient import TestClient
 from gfmodules.logging import ConfigLogging
 from gfmodules.logging.testing import reset_for_tests
 from pydantic import SecretStr
-from sqlalchemy import text
+from sqlalchemy import func, insert, select, text
 
 from app.application import setup_fastapi
 from app.config import ConfigDatabase
@@ -18,6 +19,7 @@ from app.container import (
     get_client_service,
     get_client_source_service,
     get_org_certificate_service,
+    get_organization_referral_service,
     get_organization_service,
     get_organization_source_service,
 )
@@ -25,6 +27,7 @@ from app.db.db import Database
 from app.db.models.certificate import CertificateEntity
 from app.db.models.client import ClientEntity
 from app.db.models.organization import OrganizationEntity
+from app.db.models.referral import referrals
 from app.db.models.source import SourceEntity
 from app.db.repository.certificate import CertificateRepository
 from app.db.repository.client import ClientRepository
@@ -43,6 +46,7 @@ from app.services.certificate.client_certificate import ClientCertificateService
 from app.services.certificate.organization_certificate import OrganizationCertificateService
 from app.services.client import ClientService
 from app.services.organization import OrganizationService
+from app.services.organization_referrals import OrganizationReferralService
 from app.services.scopes.client_scopes import ClientScopesService
 from app.services.scopes.org_scopes import OrganizationScopesService
 from app.services.source.client_source import ClientSourceService
@@ -103,6 +107,7 @@ def database(storage_format: StorageFormat) -> Generator[Database, Any, None]:
     config_database = ConfigDatabase(dsn=SecretStr("sqlite:///:memory:"), retry_backoff=[])
     db = Database(config_database=config_database)
     db.generate_tables()
+    referrals.create(db.engine)
     # setup system scopes
     stmt = text("INSERT INTO admin.scopes (name) VALUES ('CREATE'), ('DELETE'),('READ'),('LOCALIZE');")
     with db.get_db_session() as session:
@@ -144,6 +149,24 @@ def source_repository(database: Database) -> SourceRepository:
 @pytest.fixture
 def organization_service(database: Database) -> OrganizationService:
     return OrganizationService(database)
+
+
+@pytest.fixture
+def organization_referral_service(database: Database) -> OrganizationReferralService:
+    return OrganizationReferralService(database)
+
+
+def insert_referrals(database: Database, organization_id: UUID, amount: int) -> None:
+    with database.get_db_session(commit=True) as session:
+        session.execute(
+            insert(referrals).values([{"id": uuid4(), "organization_id": organization_id} for _ in range(amount)])
+        )
+
+
+def count_referrals(database: Database, organization_id: UUID) -> int:
+    stmt = select(func.count()).select_from(referrals).where(referrals.c.organization_id == organization_id)
+    with database.get_db_session() as session:
+        return int(session.execute(stmt).scalar_one())
 
 
 @pytest.fixture
@@ -284,6 +307,7 @@ def api(
     organization_source_service: OrganizationSourceService,
     client_certificate_service: ClientCertificateService,
     client_source_service: ClientSourceService,
+    organization_referral_service: OrganizationReferralService,
 ) -> TestClient:
     app = setup_fastapi()
     app.dependency_overrides[get_client_service] = lambda: client_service
@@ -292,4 +316,5 @@ def api(
     app.dependency_overrides[get_organization_source_service] = lambda: organization_source_service
     app.dependency_overrides[get_client_certificate_service] = lambda: client_certificate_service
     app.dependency_overrides[get_client_source_service] = lambda: client_source_service
+    app.dependency_overrides[get_organization_referral_service] = lambda: organization_referral_service
     return TestClient(app)
