@@ -31,6 +31,7 @@ from app.db.repository.client import ClientRepository
 from app.db.repository.organization import OrganizationRepository
 from app.db.repository.scope import ScopeRepository
 from app.db.repository.source import SourceRepository
+from app.db.types.external_id_type import StorageFormat, configure_storage_format
 from app.logging.events import Log
 from app.models.certificates import CertificateCreate
 from app.models.client import ClientCreate
@@ -87,8 +88,18 @@ def logging_catalogue() -> Generator[None, Any, None]:
         reset_for_tests()
 
 
+@pytest.fixture(params=[StorageFormat.BARE, StorageFormat.TYPED], ids=["store-bare", "store-typed"])
+def storage_format(request: pytest.FixtureRequest) -> Generator[StorageFormat, Any, None]:
+    """Every test that uses the database runs with both ways of storing external ids."""
+    configure_storage_format(request.param)
+    try:
+        yield request.param
+    finally:
+        configure_storage_format(StorageFormat.BARE)
+
+
 @pytest.fixture
-def database() -> Generator[Database, Any, None]:
+def database(storage_format: StorageFormat) -> Generator[Database, Any, None]:
     config_database = ConfigDatabase(dsn=SecretStr("sqlite:///:memory:"), retry_backoff=[])
     db = Database(config_database=config_database)
     db.generate_tables()

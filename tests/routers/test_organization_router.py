@@ -651,15 +651,17 @@ def test_delete_invalid_uuid_returns_422(api: TestClient) -> None:
 
 @pytest.mark.parametrize(
     "external_id",
-    [TEST_EXTERNAL_ID.identifier, "oin:00000099000000001000", "kvk:12345678", "abc:12345678"],
+    ["oin:00000099000000001000", "kvk:12345678", "abc:12345678", "abc", "123456789", "", ["12345678"], {}],
 )
-def test_register_should_require_a_ura_external_id(api: TestClient, external_id: str) -> None:
+def test_register_should_require_a_ura_external_id(api: TestClient, external_id: object) -> None:
     response = api.post("/organizations", json={"external_id": external_id, "name": TEST_ORG_NAME})
     assert response.status_code == 422
 
 
-@pytest.mark.parametrize("organization_identifier", [TEST_OIN.identifier, "abc:12345678", "kvk:1234"])
-def test_register_should_require_a_typed_certificate_identifier(api: TestClient, organization_identifier: str) -> None:
+@pytest.mark.parametrize("organization_identifier", ["abc:12345678", "kvk:1234", "1234", ["x"]])
+def test_register_should_require_a_valid_certificate_identifier(
+    api: TestClient, organization_identifier: object
+) -> None:
     response = api.post(
         "/organizations",
         json={
@@ -704,3 +706,66 @@ def test_get_many_should_filter_on_a_prefixed_or_bare_external_id(
     assert [org["id"] for org in prefixed.json()] == [str(first.id)]
     assert bare.status_code == 200
     assert [org["id"] for org in bare.json()] == [str(first.id)]
+
+
+def test_register_should_read_bare_identifiers_as_ura_and_oin(api: TestClient) -> None:
+    # Bare values are accepted until all callers send external ids; they are stored and returned typed
+    certificate = {"organization_identifier": TEST_OIN.identifier, "domain": TEST_DOMAIN}
+    response = api.post(
+        "/organizations",
+        json={
+            "external_id": TEST_EXTERNAL_ID.identifier,
+            "name": TEST_ORG_NAME,
+            "scopes": TEST_SCOPES,
+            "certificates": [certificate],
+            "clients": [
+                {"name": TEST_CLIENT_NAME, "scopes": TEST_SCOPES, "certificates": [certificate]},
+            ],
+        },
+    )
+
+    assert response.status_code == 201
+    body = response.json()
+    assert body["external_id"] == TEST_EXTERNAL_ID.value
+    assert [c["organization_identifier"] for c in body["certificates"]] == [TEST_OIN.value]
+    assert [c["organization_identifier"] for c in body["clients"][0]["certificates"]] == [TEST_OIN.value]
+
+    found = api.get("/organizations", params={"external_id": TEST_EXTERNAL_ID.value})
+    assert [org["id"] for org in found.json()] == [body["id"]]
+
+
+def test_register_should_treat_bare_and_prefixed_external_id_as_the_same_organization(api: TestClient) -> None:
+    first = api.post("/organizations", json={"external_id": TEST_EXTERNAL_ID.value, "name": TEST_ORG_NAME})
+    second = api.post("/organizations", json={"external_id": TEST_EXTERNAL_ID.identifier, "name": TEST_ORG_NAME})
+
+    assert first.status_code == 201
+    assert second.status_code == 409
+
+
+def test_update_should_read_a_bare_external_id_as_ura(
+    api: TestClient, organization_service: OrganizationService, org_create_dto_1: OrganizationCreate
+) -> None:
+    org = organization_service.create_one(org_create_dto_1)
+
+    response = api.put(
+        f"/organizations/{org.id!s}",
+        json={"name": "New Name", "external_id": SECOND_EXTERNAL_ID.identifier, "scopes": TEST_SCOPES},
+    )
+
+    assert response.status_code == 200
+    assert response.json()["external_id"] == SECOND_EXTERNAL_ID.value
+
+
+@pytest.mark.parametrize(
+    "query",
+    [f"cert_identifier={TEST_OIN.identifier}", f"client_cert_identifier={TEST_OIN.identifier}"],
+)
+def test_get_many_should_read_a_bare_certificate_identifier_as_oin(
+    api: TestClient, two_orgs: tuple[Organization, Organization], query: str
+) -> None:
+    first, _ = two_orgs
+
+    response = api.get(f"/organizations?{query}")
+
+    assert response.status_code == 200
+    assert org_ids(response.json()) == [str(first.id)]

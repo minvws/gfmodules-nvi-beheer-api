@@ -178,6 +178,10 @@ def test_resolve_matches_kvk_and_ura_certificate_identifiers(
         {"organization_external_id": "abc:12345678"},
         {"certificate_organization_identifier": "abc:12345678"},
         {"certificate_organization_identifier": "12345678"},
+        # not a string: a validation error, not a server error
+        {"organization_external_id": ["12345678"]},
+        {"organization_external_id": 1.5},
+        {"certificate_organization_identifier": {}},
     ],
 )
 def test_resolve_rejects_invalid_external_ids(api: TestClient, overrides: dict[str, object]) -> None:

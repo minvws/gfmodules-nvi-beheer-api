@@ -1,6 +1,10 @@
 [app]
 # Loglevel can be one of: debug, info, warning, error, critical
 loglevel=debug
+# How organization and certificate identifiers are stored: bare (12345678) or typed (ura:12345678). Use bare while
+# an NVI before v0.2.10 or an nvi-beheer-api before v0.2.3 may still run against the same database, typed after
+# that. Both forms are always read.
+external_id_storage=bare
 
 [logging]
 # Syslog server as host:port (UDP), empty logs to stdout only

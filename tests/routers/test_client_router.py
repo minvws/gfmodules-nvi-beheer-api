@@ -346,6 +346,8 @@ def client_ids(response_json: list[dict[str, Any]]) -> list[str]:
         ("scopes=nvi:delete", []),
         (f"cert_organization_identifier={TEST_OIN!s}", ["first"]),
         (f"cert_organization_identifier={SECOND_OIN!s}", ["second"]),
+        # a bare value is read as an OIN
+        (f"cert_organization_identifier={TEST_OIN.identifier}", ["first"]),
         (f"cert_domain={TEST_DOMAIN}", ["first"]),
         (f"cert_domain={SECOND_DOMAIN}", ["second"]),
         # identifier and domain must match on the same certificate

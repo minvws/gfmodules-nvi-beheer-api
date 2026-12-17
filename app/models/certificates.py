@@ -6,11 +6,11 @@ from pydantic import BaseModel, ConfigDict, Field, field_serializer
 
 from app.db.models.certificate import CertificateEntity
 from app.models.base import CommonModel, CommonQueryParams
-from app.models.external_id import ExternalId
+from app.models.external_id import ExternalId, ExternalIdOrBareOin
 
 
 class CertificateOptionalFields(BaseModel):
-    organization_identifier: ExternalId | None = Field(default=None)
+    organization_identifier: ExternalIdOrBareOin | None = Field(default=None)
     domain: str | None = Field(default=None)
 
 
@@ -23,7 +23,7 @@ class ClientCertificateQueryParams(CertificateOptionalFields):
 
 
 class CertificateField(BaseModel):
-    organization_identifier: ExternalId
+    organization_identifier: ExternalIdOrBareOin
     domain: str
 
     @field_serializer("organization_identifier")
