@@ -1,4 +1,4 @@
-from typing import Any, Self
+from typing import Self
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
@@ -9,7 +9,7 @@ from app.models.base import (
     CommonModel,
 )
 from app.models.certificates import Certificate, CertificateCreate, CertificateUpdate, validate_unique_certificates
-from app.models.external_id import ExternalId, IdentifierType, UraExternalId
+from app.models.external_id import ExternalIdOrBareOin, UraExternalIdOrBareUra
 from app.models.scopes import AuthorizationScope
 from app.models.source import Source, SourceCreate, SourceUpdate, validate_unique_source_ids
 
@@ -34,23 +34,13 @@ RESOLVE_SCOPES_DESCRIPTION = (
 
 class ClientResolveRequest(BaseModel):
     client_id: UUID
-    organization_external_id: UraExternalId = Field(..., description=ORG_URA_DESCRIPTION)
-    certificate_organization_identifier: ExternalId = Field(
+    # Bare values are accepted until the OAuth Service sends external ids only (gfmodules-coordination-private#1201)
+    organization_external_id: UraExternalIdOrBareUra = Field(..., description=ORG_URA_DESCRIPTION)
+    certificate_organization_identifier: ExternalIdOrBareOin = Field(
         ..., description=RESOLVE_ORGANIZATION_IDENTIFIER_DESCRIPTION
     )
     certificate_domains: list[str] = Field(..., description=DOMAIN_DESCRIPTION)
     source_id: str | None = Field(default=None, description=SOURCE_ID_DESCRIPTION)
-
-    # Bare values are accepted until the OAuth Service sends external ids only (gfmodules-coordination-private#1201)
-    @field_validator("organization_external_id", mode="before")
-    @classmethod
-    def default_to_ura(cls, value: Any) -> Any:
-        return UraExternalId.with_default_type(value, IdentifierType.URA)
-
-    @field_validator("certificate_organization_identifier", mode="before")
-    @classmethod
-    def default_to_oin(cls, value: Any) -> Any:
-        return ExternalId.with_default_type(value, IdentifierType.OIN)
 
 
 class ClientResolveResponse(BaseModel):
@@ -101,7 +91,7 @@ class ClientUpdate(ClientUpdateRequest):
 
 class ClientQueryParams(ClientOptionalFields):
     model_config = ConfigDict(extra="forbid")
-    cert_organization_identifier: ExternalId | None = None
+    cert_organization_identifier: ExternalIdOrBareOin | None = None
     cert_domain: str | None = None
     source_id: str | None = None
     source_name: str | None = None

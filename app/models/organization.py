@@ -1,4 +1,4 @@
-from typing import Any, Self
+from typing import Self
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, field_serializer, field_validator, model_validator
@@ -16,7 +16,7 @@ from app.models.base import (
 )
 from app.models.certificates import Certificate, CertificateCreate, validate_unique_certificates
 from app.models.client import Client, ClientCreate
-from app.models.external_id import ExternalId, IdentifierType, UraExternalId
+from app.models.external_id import ExternalIdOrBareOin, UraExternalId, UraExternalIdOrBareUra
 from app.models.scopes import AuthorizationScope
 from app.models.source import Source, SourceCreate, validate_unique_source_ids
 
@@ -26,7 +26,7 @@ SCOPES_DESCRIPTION = "list of scopes granted to the organization"
 
 
 class OrganizationFields(BaseModel):
-    external_id: UraExternalId = Field(..., description=EXTERNAL_ID_DESCRIPTION)
+    external_id: UraExternalIdOrBareUra = Field(..., description=EXTERNAL_ID_DESCRIPTION)
     name: str = Field(..., description=NAME_DESCRIPTION)
     scopes: list[AuthorizationScope] | None = Field(
         default=None, description=SCOPES_DESCRIPTION, examples=[[AuthorizationScope.READ]]
@@ -40,7 +40,7 @@ class OrganizationFields(BaseModel):
 class OrganizationCreate(OrganizationFields):
     model_config = ConfigDict(arbitrary_types_allowed=True)
 
-    external_id: UraExternalId = Field(..., description=EXTERNAL_ID_DESCRIPTION)
+    external_id: UraExternalIdOrBareUra = Field(..., description=EXTERNAL_ID_DESCRIPTION)
     name: str = Field(..., description=NAME_DESCRIPTION)
     certificates: list[CertificateCreate] | None = Field(default=None)
     sources: list[SourceCreate] | None = Field(default=None)
@@ -95,7 +95,7 @@ class OrganizationCreate(OrganizationFields):
 
 
 class OrganizationUpdate(BaseModel):
-    external_id: UraExternalId = Field(..., description=EXTERNAL_ID_DESCRIPTION)
+    external_id: UraExternalIdOrBareUra = Field(..., description=EXTERNAL_ID_DESCRIPTION)
     name: str = Field(..., description=NAME_DESCRIPTION)
     scopes: list[AuthorizationScope] | None = Field(default=None, description=SCOPES_DESCRIPTION)
 
@@ -113,28 +113,20 @@ class OrganizationQueryParams(BaseModel):
 
     name: str | None = Field(default=None, description=NAME_DESCRIPTION)
     scopes: list[AuthorizationScope] | None = Field(default=None, description=SCOPES_DESCRIPTION)
-    external_id: UraExternalId | None = Field(default=None, description=EXTERNAL_ID_DESCRIPTION)
+    external_id: UraExternalIdOrBareUra | None = Field(default=None, description=EXTERNAL_ID_DESCRIPTION)
     cert_id: UUID | None = None
-    cert_identifier: ExternalId | None = None
+    cert_identifier: ExternalIdOrBareOin | None = None
     cert_domain: str | None = None
     source_id: str | None = None
     source_name: str | None = None
     client_name: str | None = None
     client_scopes: list[AuthorizationScope] | None = None
-    client_cert_identifier: ExternalId | None = None
+    client_cert_identifier: ExternalIdOrBareOin | None = None
     client_cert_domain: str | None = None
     client_source_id: str | None = None
     client_source_name: str | None = None
 
     include_deleted: bool = Field(default=False, description=INCLUDE_DELETED_DESCRIPTION)
-
-    # Bare URA numbers are accepted as a filter until callers send external ids only
-    @field_validator("external_id", mode="before")
-    @classmethod
-    def default_to_ura(cls, value: Any) -> Any:
-        if value is None:
-            return None
-        return UraExternalId.with_default_type(value, IdentifierType.URA)
 
     def into_org_client_query_context(self) -> OrganizationClientQueryContext:
         return OrganizationClientQueryContext(

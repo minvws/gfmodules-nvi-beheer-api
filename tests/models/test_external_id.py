@@ -5,7 +5,14 @@ from pydantic import BaseModel, ValidationError
 from sqlalchemy.dialects import postgresql
 
 from app.db.types.external_id_type import ExternalIdType, UraExternalIdType
-from app.models.external_id import ExternalId, IdentifierType, UraExternalId
+from app.models.external_id import (
+    ExternalId,
+    ExternalIdOrBareOin,
+    IdentifierType,
+    UraExternalId,
+    UraExternalIdOrBareUra,
+    prefix_bare_identifier,
+)
 from app.models.oin import Oin
 from app.models.ura import UraNumber
 
@@ -156,3 +163,60 @@ def test_column_types_should_reject_unprefixed_database_values() -> None:
         UraExternalIdType().process_result_value("12345678", dialect)
     with pytest.raises(ValueError):
         ExternalIdType().process_result_value("00000099000000001000", dialect)
+
+
+@pytest.mark.parametrize(
+    "value, expected",
+    [
+        ("12345678", "ura:12345678"),
+        (123, "ura:123"),
+        ("ura:12345678", "ura:12345678"),
+        ("oin:00000099000000001000", "oin:00000099000000001000"),
+        ("", ""),
+        (True, True),
+        (None, None),
+        (["12345678"], ["12345678"]),
+    ],
+)
+def test_prefix_bare_identifier_should_only_prefix_bare_strings_and_ints(value: Any, expected: Any) -> None:
+    assert prefix_bare_identifier(value, IdentifierType.URA) == expected
+
+
+class _BareTolerant(BaseModel):
+    ura: UraExternalIdOrBareUra | None = None
+    identifier: ExternalIdOrBareOin | None = None
+
+
+@pytest.mark.parametrize(
+    "data, expected_ura, expected_identifier",
+    [
+        ({"ura": "12345678", "identifier": "00000099000000001000"}, "ura:12345678", "oin:00000099000000001000"),
+        ({"ura": "ura:123", "identifier": "kvk:12345678"}, "ura:00000123", "kvk:12345678"),
+        ({"ura": 123}, "ura:00000123", None),
+        ({}, None, None),
+    ],
+)
+def test_bare_tolerant_types_should_read_bare_values_as_their_default_type(
+    data: dict[str, Any], expected_ura: str | None, expected_identifier: str | None
+) -> None:
+    model = _BareTolerant.model_validate(data)
+    assert (model.ura.value if model.ura else None) == expected_ura
+    assert (model.identifier.value if model.identifier else None) == expected_identifier
+
+
+@pytest.mark.parametrize(
+    "data",
+    [
+        {"ura": "oin:00000099000000001000"},
+        {"ura": "123456789"},
+        {"ura": ""},
+        {"ura": True},
+        {"ura": ["12345678"]},
+        {"identifier": "12345678"},
+        {"identifier": "abc:1"},
+        {"identifier": {}},
+    ],
+)
+def test_bare_tolerant_types_should_still_reject_invalid_values(data: dict[str, Any]) -> None:
+    with pytest.raises(ValidationError):
+        _BareTolerant.model_validate(data)

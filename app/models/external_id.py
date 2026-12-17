@@ -1,8 +1,8 @@
 import re
 from enum import StrEnum
-from typing import Any, ClassVar, Self
+from typing import Annotated, Any, ClassVar, Self
 
-from pydantic import GetCoreSchemaHandler
+from pydantic import BeforeValidator, GetCoreSchemaHandler
 from pydantic.json_schema import JsonSchemaValue
 from pydantic_core import core_schema
 
@@ -151,3 +151,25 @@ class UraExternalId(ExternalId):
             "examples": ["ura:12345678"],
             "description": "URA number prefixed with 'ura:' (left-padded to 8 digits when shorter).",
         }
+
+
+def prefix_bare_identifier(value: Any, default_type: IdentifierType) -> Any:
+    """
+    Prefixes a bare identifier (a string or int without a type) with the default type, so `12345678` becomes
+    `ura:12345678`. Any other value is returned unchanged, for the external id type itself to accept or reject.
+    """
+    if isinstance(value, bool):
+        return value
+    if isinstance(value, int) or (isinstance(value, str) and value and ":" not in value):
+        return f"{default_type}:{value}"
+    return value
+
+
+# Request fields that also accept a bare identifier and read it as the default type. Bare values are accepted
+# until all callers send external ids only; what is stored and returned is always the typed external id.
+UraExternalIdOrBareUra = Annotated[
+    UraExternalId, BeforeValidator(lambda value: prefix_bare_identifier(value, IdentifierType.URA))
+]
+ExternalIdOrBareOin = Annotated[
+    ExternalId, BeforeValidator(lambda value: prefix_bare_identifier(value, IdentifierType.OIN))
+]
