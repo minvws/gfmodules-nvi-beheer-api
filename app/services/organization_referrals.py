@@ -25,6 +25,15 @@ class OrganizationReferralService:
     def __init__(self, db: Database) -> None:
         self.db = db
 
+    def count(self, organization_id: UUID) -> int:
+        with self.db.get_db_session() as session:
+            if not session.get_repository(OrganizationRepository).exists(organization_id, include_deleted=True):
+                raise RecordNotFoundError(organization_id)
+            count = session.get_repository(ReferralRepository).count(organization_id)
+
+        gflog.emit(logger, Log.REFERRALS_COUNTED, "Referrals counted", fields={"referral_count": count})
+        return count
+
     def delete_all(self, organization_id: UUID) -> int:
         try:
             with self.db.get_db_session(commit=True) as session:
