@@ -182,13 +182,7 @@ class DbSession:
         self._retry(self.session.rollback)
 
     def delete_stmt(self, stmt: Delete) -> Result[*tuple[Any, ...]]:
-        """
-        Execute a statement in the current session
-
-        :param stmt:
-        :return:
-        """
-        return self._retry(self.session.execute, stmt)
+        return self._run_once(self.session.execute, stmt)
 
     def execute(self, stmt: TypedReturnsRows[*tuple[Any, ...]] | Insert) -> Result[*tuple[Any, ...]]:
         """

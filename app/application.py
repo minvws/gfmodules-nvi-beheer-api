@@ -34,6 +34,7 @@ from app.routers.errors import install_domain_error_handler
 from app.routers.health import router as health_router
 from app.routers.organizations.certificate import router as organization_certificate_router
 from app.routers.organizations.organization import router as organization_router
+from app.routers.organizations.referrals import router as organization_referrals_router
 from app.routers.organizations.scopes import router as organization_scopes_router
 from app.routers.organizations.source import router as organization_source_router
 from app.routers.scopes import router as scopes_router
@@ -177,6 +178,7 @@ def setup_fastapi() -> FastAPI:
         client_source_router,
         organization_scopes_router,
         client_scopes_router,
+        organization_referrals_router,
         resolve_router,
     ]
 

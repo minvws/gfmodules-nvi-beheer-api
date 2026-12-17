@@ -59,6 +59,8 @@ The request context also holds these, but an event carries them only on the stre
 | `CLIENT_SOURCE_UNASSIGNED` | 100622 | INFO | `actor_cn`, `organization_id`, `source_id`, `client_id` |
 | `CLIENT_RESOLVED` | 100623 | INFO | `actor_cn`, `client_id`, `represented_organization_identifier`, `certificate_organization_identifier`, `matched_domain`, `source_id`, `scopes` |
 | `CLIENT_RESOLVE_DENIED` | 100625 | WARNING | `actor_cn`, `client_id`, `represented_organization_identifier`, `certificate_organization_identifier`, `error_reason`, `certificate_domains`, `source_id` |
+| `REFERRALS_DELETED` | 100630 | INFO | `actor_cn`, `organization_id`, `referral_count` |
+| `REFERRALS_DELETE_FAILED` | 100631 | ERROR | `actor_cn`, `organization_id`, `error_reason` |
 | `REQUEST_REFUSED` | 100624 | WARNING | `actor_cn`, `error_reason`, `status_code`, `validation_errors` |
 | `REQUEST_FORBIDDEN` | 100627 | WARNING | `actor_cn`, `error_reason`, `status_code` |
 
@@ -88,4 +90,6 @@ The request context also holds these, but an event carries them only on the stre
 | `CLIENT_SOURCE_ASSIGNED` | 100621 | INFO | `actor_cn`, `organization_id`, `source_id`, `client_id` |
 | `CLIENT_SOURCE_UNASSIGNED` | 100622 | INFO | `actor_cn`, `organization_id`, `source_id`, `client_id` |
 | `CLIENT_RESOLVE_DENIED` | 100625 | WARNING | `actor_cn`, `client_id`, `represented_organization_identifier`, `certificate_organization_identifier`, `error_reason` |
+| `REFERRALS_DELETED` | 100630 | INFO | `actor_cn`, `organization_id`, `referral_count` |
+| `REFERRALS_DELETE_FAILED` | 100631 | ERROR | `actor_cn`, `organization_id`, `error_reason` |
 | `REQUEST_FORBIDDEN` | 100627 | WARNING | `actor_cn`, `error_reason`, `status_code` |

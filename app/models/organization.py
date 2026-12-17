@@ -1,3 +1,4 @@
+from dataclasses import dataclass
 from typing import Self
 from uuid import UUID
 
@@ -181,3 +182,11 @@ class Organization(CommonModel, OrganizationFields):
             modified_at=entity.modified_at,
             deleted_at=entity.deleted_at,
         )
+
+
+@dataclass(frozen=True)
+class SoftDeleted:
+    newly_deleted_organization: Organization | None
+    clients: list[Client]
+    certificates: list[Certificate]
+    sources: list[Source]
