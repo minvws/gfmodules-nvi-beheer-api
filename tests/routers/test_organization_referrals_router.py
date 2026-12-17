@@ -13,7 +13,14 @@ from app.logging.events import Log
 from app.models.organization import OrganizationCreate, OrganizationQueryParams
 from app.services.organization import OrganizationService
 from app.services.organization_referrals import OrganizationReferralService
-from tests.conftest import SECOND_EXTERNAL_ID, SECOND_ORG_NAME, count_referrals, insert_referrals
+from tests.conftest import (
+    SECOND_EXTERNAL_ID,
+    SECOND_ORG_NAME,
+    TEST_EXTERNAL_ID,
+    TEST_ORG_NAME,
+    count_referrals,
+    insert_referrals,
+)
 
 
 def test_delete_referrals(
@@ -73,3 +80,22 @@ def test_delete_referrals_changes_nothing_when_it_fails(
     assert_event_emitted(records, Log.REFERRALS_DELETE_FAILED, organization_id=str(org.id), error_reason="RuntimeError")
     assert organization_service.get_one(org.id).deleted_at is None
     assert count_referrals(database, org.id) == 2
+
+
+def test_referral_count(api: TestClient, organization_service: OrganizationService, database: Database) -> None:
+    first = organization_service.create_one(OrganizationCreate(external_id=TEST_EXTERNAL_ID, name=TEST_ORG_NAME))
+    second = organization_service.create_one(OrganizationCreate(external_id=SECOND_EXTERNAL_ID, name=SECOND_ORG_NAME))
+    insert_referrals(database, first.id, 2)
+    insert_referrals(database, second.id, 1)
+
+    with capture_records("app") as records:
+        response = api.get(f"/organizations/{first.id}/referrals-count")
+    assert response.status_code == 200
+    assert response.json() == {"count": 2}
+    assert_event_emitted(records, Log.REFERRALS_COUNTED, organization_id=str(first.id), referral_count=2)
+
+    organization_service.delete_one(first.id)
+    assert api.get(f"/organizations/{first.id}/referrals-count").json() == {"count": 2}
+
+    assert api.get(f"/organizations/{uuid4()}/referrals-count").status_code == 404
+    assert api.get("/organizations/not-a-uuid/referrals-count").status_code == 422

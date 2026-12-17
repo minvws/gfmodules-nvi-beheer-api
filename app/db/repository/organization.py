@@ -54,12 +54,10 @@ class OrganizationRepository(RepositoryBase):
 
         return self.db_session.execute(stmt).unique().scalar()
 
-    def exists(self, id: UUID) -> bool:
+    def exists(self, id: UUID, include_deleted: bool = False) -> bool:
         stmt = select(
             select(OrganizationEntity.id)
-            .where(
-                and_(OrganizationEntity.id == id, OrganizationEntity.deleted_at.is_(None)),
-            )
+            .where(OrganizationEntity.id == id, *not_deleted(OrganizationEntity, include_deleted))
             .exists()
         )
         return bool(self.db_session.execute(stmt).scalar())

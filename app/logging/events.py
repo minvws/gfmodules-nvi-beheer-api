@@ -110,6 +110,7 @@ class Log(_Base):
         app_only=("certificate_domains", "source_id"),
         level=logging.WARNING,
     )
+    REFERRALS_COUNTED = _app_and_siem("100629", _REFERRALS)
     REFERRALS_DELETED = _app_and_siem("100630", _REFERRALS)
     REFERRALS_DELETE_FAILED = _app_and_siem("100631", ("organization_id", "error_reason"), level=logging.ERROR)
     REQUEST_REFUSED = _app_only("100624", (*_REFUSAL, "validation_errors"), level=logging.WARNING)
