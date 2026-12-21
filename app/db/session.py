@@ -7,7 +7,7 @@ from types import TracebackType
 from typing import Any, NoReturn, Self
 
 import gfmodules.logging as gflog
-from sqlalchemy import Delete, Engine, Insert, Result
+from sqlalchemy import CursorResult, Delete, Engine, Insert, Result
 from sqlalchemy.exc import DatabaseError, DataError, OperationalError, PendingRollbackError
 from sqlalchemy.orm import Session
 from sqlalchemy.sql.selectable import TypedReturnsRows
@@ -181,8 +181,11 @@ class DbSession:
         """
         self._retry(self.session.rollback)
 
-    def delete_stmt(self, stmt: Delete) -> Result[*tuple[Any, ...]]:
-        return self._run_once(self.session.execute, stmt)
+    def delete_stmt(self, stmt: Delete) -> CursorResult[Any]:
+        result = self._run_once(self.session.execute, stmt)
+        if not isinstance(result, CursorResult):
+            raise TypeError(f"A delete returned {type(result).__name__} instead of a CursorResult")
+        return result
 
     def execute(self, stmt: TypedReturnsRows[*tuple[Any, ...]] | Insert) -> Result[*tuple[Any, ...]]:
         """
