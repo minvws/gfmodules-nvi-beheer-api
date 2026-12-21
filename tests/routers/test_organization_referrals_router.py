@@ -36,6 +36,7 @@ def test_delete_referrals(
     assert_event_emitted(records, Log.REFERRALS_DELETED, organization_id=str(org.id), referral_count=2)
     for event in soft_delete_events:
         assert_event_emitted(records, event)
+    assert_event_emitted(records, Log.CLIENT_DELETED, scopes=["nvi:create", "nvi:read"])
     assert count_referrals(database, org.id) == 0
     assert count_referrals(database, other.id) == 1
     assert api.get(f"/organizations/{org.id}").status_code == 404
