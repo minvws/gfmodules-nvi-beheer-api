@@ -27,7 +27,8 @@ class OrganizationReferralService:
 
     def count(self, organization_id: UUID) -> int:
         with self.db.get_db_session() as session:
-            if not session.get_repository(OrganizationRepository).exists(organization_id, include_deleted=True):
+            organizations = session.get_repository(OrganizationRepository)
+            if not organizations.exists(organization_id, include_deleted=True):
                 raise RecordNotFoundError(organization_id)
             count = session.get_repository(ReferralRepository).count(organization_id)
 
