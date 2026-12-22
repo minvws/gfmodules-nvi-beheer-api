@@ -16,8 +16,10 @@ from app.services.organization_referrals import OrganizationReferralService
 from tests.conftest import (
     SECOND_EXTERNAL_ID,
     SECOND_ORG_NAME,
+    SECOND_SOURCE_ID,
     TEST_EXTERNAL_ID,
     TEST_ORG_NAME,
+    TEST_SOURCE_ID,
     count_referrals,
     insert_referrals,
 )
@@ -43,7 +45,9 @@ def test_delete_referrals(
     assert_event_emitted(records, Log.REFERRALS_DELETED, organization_id=str(org.id), referral_count=2)
     for event in soft_delete_events:
         assert_event_emitted(records, event)
-    assert_event_emitted(records, Log.CLIENT_DELETED, scopes=["nvi:create", "nvi:read"])
+    assert_event_emitted(
+        records, Log.CLIENT_DELETED, scopes=["nvi:create", "nvi:read"], source_ids=[TEST_SOURCE_ID, SECOND_SOURCE_ID]
+    )
     assert count_referrals(database, org.id) == 0
     assert count_referrals(database, other.id) == 1
     assert api.get(f"/organizations/{org.id}").status_code == 404
@@ -52,7 +56,7 @@ def test_delete_referrals(
     members = [*(deleted.clients or []), *(deleted.certificates or []), *(deleted.sources or [])]
     assert members
     assert all(member.deleted_at for member in members)
-    assert not any(client.scopes for client in deleted.clients or [])
+    assert not any(client.scopes or client.certificates or client.sources for client in deleted.clients or [])
 
     insert_referrals(database, org.id, 1)
     with capture_records("app") as records:
