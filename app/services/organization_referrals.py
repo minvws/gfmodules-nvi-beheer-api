@@ -52,6 +52,8 @@ class OrganizationReferralService:
         deleted = Organization.from_entity(org)
         for client in org.clients:
             client.scopes = []
+            client.certificates = []
+            client.sources = []
         return deleted
 
     @staticmethod
