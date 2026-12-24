@@ -5,7 +5,7 @@ from unittest.mock import patch
 import pytest
 from gfmodules.logging.testing import assert_event_emitted, capture_records
 from pydantic import SecretStr
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.exc import DatabaseError, DataError, IntegrityError, OperationalError, PendingRollbackError
 
 from app.config import ConfigDatabase
@@ -75,7 +75,16 @@ def retrying_database() -> Generator[Database, None, None]:
     database.engine.dispose()
 
 
-def test_commit_failure_is_not_masked_by_retry(retrying_database: Database) -> None:
+@pytest.mark.parametrize(
+    "operation,run",
+    [
+        ("commit", lambda session: session.commit()),
+        ("execute", lambda session: session.delete_stmt(delete(OrganizationEntity))),
+    ],
+)
+def test_commit_failure_is_not_masked_by_retry(
+    retrying_database: Database, operation: str, run: Callable[[DbSession], Any]
+) -> None:
     """
     A failed flush poisons the transaction and the rollback that clears it discards the
     staged entity. Retrying the commit would then succeed against an empty session and
@@ -88,10 +97,10 @@ def test_commit_failure_is_not_masked_by_retry(retrying_database: Database) -> N
             OperationalError("stmt", {}, Exception("connection refused")),
             PendingRollbackError("transaction has been rolled back"),
         )
-        with patch.object(session.session, "commit", side_effect=flaky) as commit, pytest.raises(DatabaseError):
-            session.commit()
+        with patch.object(session.session, operation, side_effect=flaky) as call, pytest.raises(DatabaseError):
+            run(session)
 
-        assert commit.call_count == 1, "commit must not be retried once its unit of work is lost"
+        assert call.call_count == 1, f"{operation} must not be retried once its unit of work is lost"
 
 
 def test_commit_failure_leaves_nothing_persisted(retrying_database: Database) -> None:

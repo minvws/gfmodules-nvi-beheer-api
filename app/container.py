@@ -8,6 +8,7 @@ from app.db.types.external_id_type import configure_storage_format
 from app.services.certificate import ClientCertificateService, OrganizationCertificateService
 from app.services.client import ClientService
 from app.services.organization import OrganizationService
+from app.services.organization_referrals import OrganizationReferralService
 from app.services.scopes.client_scopes import ClientScopesService
 from app.services.scopes.org_scopes import OrganizationScopesService
 from app.services.source.client_source import ClientSourceService
@@ -48,6 +49,9 @@ def container_config(binder: inject.Binder) -> None:
     client_source_service = ClientSourceService(db)
     binder.bind(ClientSourceService, client_source_service)
 
+    organization_referral_service = OrganizationReferralService(db)
+    binder.bind(OrganizationReferralService, organization_referral_service)
+
 
 def get_database() -> Database:
     return inject.instance(Database)
@@ -87,6 +91,10 @@ def get_organization_source_service() -> OrganizationSourceService:
 
 def get_client_source_service() -> ClientSourceService:
     return inject.instance(ClientSourceService)
+
+
+def get_organization_referral_service() -> OrganizationReferralService:
+    return inject.instance(OrganizationReferralService)
 
 
 def configure() -> None:
